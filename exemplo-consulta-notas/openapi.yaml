@@ -1,0 +1,132 @@
+openapi: 3.0.3
+info:
+  title: API de Notas do Aluno (exemplo fictício)
+  version: 1.0.0
+  description: >
+    Contrato da ESP-001. Consulta das notas publicadas de um aluno
+    no SGA da Universidade Aurora (instituição fictícia).
+servers:
+  - url: https://api.aurora.example/academico
+security:
+  - bearerAuth: []
+paths:
+  /v1/alunos/{alunoId}/notas:
+    get:
+      summary: Lista as notas publicadas do aluno no período
+      operationId: listarNotasAluno
+      tags: [Notas]
+      parameters:
+        - name: alunoId
+          in: path
+          required: true
+          description: Identificador do aluno. Precisa ser o mesmo do token (RGN04).
+          schema:
+            type: string
+            example: A20251234
+        - name: periodo
+          in: query
+          required: false
+          description: Período letivo no formato AAAA.S. Padrão é o período atual (RF04).
+          schema:
+            type: string
+            pattern: '^\d{4}\.[12]$'
+            example: '2026.2'
+      responses:
+        '200':
+          description: Notas do período (lista vazia se não houver)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotasAluno'
+        '400':
+          $ref: '#/components/responses/Erro'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '500':
+          $ref: '#/components/responses/Erro'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Erro:
+      description: Erro na requisição
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+  schemas:
+    NotasAluno:
+      type: object
+      required: [alunoId, periodo, disciplinas]
+      properties:
+        alunoId:
+          type: string
+          example: A20251234
+        periodo:
+          type: string
+          example: '2026.2'
+        disciplinas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Disciplina'
+    Disciplina:
+      type: object
+      required: [codigo, nome, situacao, avaliacoes]
+      properties:
+        codigo:
+          type: string
+          example: ESW204
+        nome:
+          type: string
+          example: Arquitetura de Software
+        situacao:
+          type: string
+          enum: [CURSANDO, APROVADO, REPROVADO]
+          description: APROVADO/REPROVADO só após o fechamento da disciplina (RGN03).
+        mediaParcial:
+          type: number
+          format: double
+          nullable: true
+          description: Média ponderada das avaliações publicadas, duas casas decimais (RGN02).
+          example: 8.25
+        avaliacoes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Avaliacao'
+    Avaliacao:
+      type: object
+      required: [nome, peso, nota, publicadaEm]
+      properties:
+        nome:
+          type: string
+          example: Prova 1
+        peso:
+          type: number
+          minimum: 0
+          maximum: 1
+          example: 0.4
+        nota:
+          type: number
+          minimum: 0
+          maximum: 10
+          example: 7.5
+        publicadaEm:
+          type: string
+          format: date-time
+    Erro:
+      type: object
+      required: [codigo, mensagem]
+      properties:
+        codigo:
+          type: string
+          example: ACESSO_NEGADO
+        mensagem:
+          type: string
+          example: O aluno do token não corresponde ao alunoId informado.
